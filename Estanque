@@ -1,0 +1,251 @@
+int P_IZQ = 4;
+int P_DER = 2;
+int P_OK  = 3;
+
+int NIVEL0   = 13;
+int NIVEL25  = 12;
+int NIVEL50  = 11;
+int NIVEL75  = 10;
+int NIVEL100 = 9;
+
+int NIVEL_OK  = 5;
+int NIVEL_DIF = 8;
+
+int trig = 7;
+int echo = 6;
+
+int TEMP = A0;
+
+int CONTADOR = 1;
+int ESTADO_P_DER =0;
+int ANTERIOR_P_DER =1;
+
+int ESTADO_P_IZQ = 0;
+int ANTERIOR_P_IZQ = 1;
+int ESTADO_P_OK = 0;
+
+float distancia;
+float temperatura;
+
+
+void setup() 
+{
+  Serial.begin(9600);
+
+  pinMode(trig, OUTPUT);
+  pinMode(echo, INPUT);
+
+  pinMode(NIVEL0, OUTPUT);
+  pinMode(NIVEL25, OUTPUT);
+  pinMode(NIVEL50, OUTPUT);
+  pinMode(NIVEL75, OUTPUT);
+  pinMode(NIVEL100, OUTPUT);
+
+  pinMode(NIVEL_OK, OUTPUT);
+  pinMode(NIVEL_DIF, OUTPUT);
+
+  pinMode(P_IZQ, INPUT_PULLUP);
+  pinMode(P_DER, INPUT_PULLUP);
+  pinMode(P_OK, INPUT_PULLUP);
+
+  Contador();
+  mostrarNivel();
+}
+
+
+void loop() 
+{
+  Contador();
+
+  Serial.print("Contador: ");
+  Serial.println(CONTADOR);
+  
+  mostrarNivel();
+
+ // if (digitalRead(P_OK) == HIGH) 
+  //{ 
+   // parpadeo();
+  //}
+
+ // controlUltrasonido();
+  
+ // imprimirTemperatura();
+  
+  delay(1000);
+}
+
+void Contador() 
+{
+  ESTADO_P_DER = digitalRead(P_DER);
+  ESTADO_P_IZQ = digitalRead(P_IZQ);
+  ESTADO_P_OK = digitalRead(P_OK);
+  
+ if(ESTADO_P_DER != ANTERIOR_P_DER)
+ {
+  if (digitalRead(P_DER) == HIGH) 
+  {  
+    // botón derecha
+    CONTADOR++;
+    if (CONTADOR > 5) CONTADOR = 5;
+    delay(200); // antirebote
+  }
+ }
+  
+ ANTERIOR_P_DER = ESTADO_P_DER;
+    
+ if(ESTADO_P_IZQ != ANTERIOR_P_DER)
+    {
+  if (digitalRead(P_IZQ) == HIGH) 
+  {  
+    // botón izquierda
+    CONTADOR--;
+    if (CONTADOR < 1) CONTADOR = 1;
+    delay(200); // antirebote
+  }
+}
+
+ ANTERIOR_P_IZQ = ESTADO_P_IZQ;  
+}
+  
+void mostrarNivel() 
+{
+  // Apagar todos
+  digitalWrite(NIVEL0, LOW);
+  digitalWrite(NIVEL25, LOW);
+  digitalWrite(NIVEL50, LOW);
+  digitalWrite(NIVEL75, LOW);
+  digitalWrite(NIVEL100, LOW);
+
+  // Encender solo el activo
+  if (CONTADOR == 1) digitalWrite(NIVEL0, HIGH);
+  if (CONTADOR == 2) digitalWrite(NIVEL25, HIGH);
+  if (CONTADOR == 3) digitalWrite(NIVEL50, HIGH);
+  if (CONTADOR == 4) digitalWrite(NIVEL75, HIGH);
+  if (CONTADOR == 5) digitalWrite(NIVEL100, HIGH);
+}
+
+void parpadeo() 
+{
+  int led;
+  if (CONTADOR == 1) led = NIVEL0;
+  else if (CONTADOR == 2) led = NIVEL25;
+  else if (CONTADOR == 3) led = NIVEL50;
+  else if (CONTADOR == 4) led = NIVEL75;
+  else led = NIVEL100;
+
+  for (int i = 0; i < 5; i++) 
+  {
+    digitalWrite(led, LOW);
+    delay(100);
+    digitalWrite(led, HIGH);
+    delay(100);
+  }
+}
+
+float leerUltrasonido() 
+{
+  digitalWrite(trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+
+  long tiempo = pulseIn(echo, HIGH, 30000); // 30 ms timeout
+  return tiempo / 58.2; // transformar la variable en cm
+}
+
+float leerTemperatura() {
+  int lectura = analogRead(TEMP);
+  float voltaje = lectura * 5.0 / 1024.0; // en V
+  float tempC = (voltaje - 0.5) * 100.0;  // TMP36: 500 mV = 0°C
+  return tempC;
+}
+
+void imprimirTemperatura()
+{
+  temperatura = leerTemperatura();
+  
+  Serial.print("Temperatura: ");
+  Serial.print(temperatura);
+  Serial.println(" °C  ");
+}
+  
+void controlUltrasonido() 
+{
+  distancia = leerUltrasonido();
+  
+  Serial.print("Nivel: ");
+  Serial.print(distancia);
+  Serial.println(" cm  ");
+
+  // --- NIVEL 0 ---
+  if (CONTADOR == 1) 
+  {
+    if (distancia >= 0 && distancia <= 20) 
+    {
+      digitalWrite(NIVEL_OK, HIGH);
+      digitalWrite(NIVEL_DIF, LOW);
+    } else if (distancia > 20) 
+    {
+      digitalWrite(NIVEL_OK, LOW);
+      digitalWrite(NIVEL_DIF, HIGH);
+    }
+  }
+
+  // --- NIVEL 25 ---
+  if (CONTADOR == 2) 
+  {
+    if (distancia >= 80 && distancia <= 100) 
+    {
+      digitalWrite(NIVEL_OK, HIGH);
+      digitalWrite(NIVEL_DIF, LOW);
+    } else 
+    {
+      digitalWrite(NIVEL_OK, LOW);
+      digitalWrite(NIVEL_DIF, HIGH);
+    }
+  }
+
+  // --- NIVEL 50 ---
+  if (CONTADOR == 3) 
+  {
+    if (distancia >= 170 && distancia <= 190) 
+    {
+      digitalWrite(NIVEL_OK, HIGH);
+      digitalWrite(NIVEL_DIF, LOW);
+    } else 
+    {
+      digitalWrite(NIVEL_OK, LOW);
+      digitalWrite(NIVEL_DIF, HIGH);
+    }
+  }
+
+  // --- NIVEL 75 ---
+  if (CONTADOR == 4) 
+  {
+    if (distancia >= 250 && distancia <= 270) 
+    {
+      digitalWrite(NIVEL_OK, HIGH);
+      digitalWrite(NIVEL_DIF, LOW);
+    } else 
+    {
+      digitalWrite(NIVEL_OK, LOW);
+      digitalWrite(NIVEL_DIF, HIGH);
+    }
+  }
+
+  // --- NIVEL 100 ---
+  if (CONTADOR == 5) 
+  {
+    if (distancia > 300) 
+    {
+      digitalWrite(NIVEL_OK, HIGH);
+      digitalWrite(NIVEL_DIF, LOW);
+    } else 
+    {
+      digitalWrite(NIVEL_OK, LOW);
+      digitalWrite(NIVEL_DIF, HIGH);
+    }
+  }
+}
+
